@@ -5,7 +5,7 @@ The start destination is currently fixed to Bangalore.
 
 A slot-machine style web page that picks a random destination outside India and shows the flight time from Bangalore (BLR).
 
-**Live page:** https://YOUR-USERNAME.github.io/flight-roulette/
+**Live page:** https://MycelMo.github.io/flight-roulette/
 
 ## Features
 
