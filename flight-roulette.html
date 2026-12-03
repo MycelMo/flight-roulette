@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This is how long you'll study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;
+ background:#000;padding:24px 16px;text-align:center}
+h1{margin:0 0 4px;font-size:clamp(1.5rem,5vw,2.3rem)}
+#boxes{display:flex;gap:22px;justify-content:center;max-width:960px;margin:110px auto 28px}
+.box{flex:1;min-width:0;height:230px;border:3px solid #ff1a1a;border-radius:18px;background:#000;
+ display:flex;flex-direction:column;padding:12px;box-shadow:0 0 22px #ff1a1a40}
+#destBox{flex:1.35}
+.label{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:#ff1a1a}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0}
+.big{font-size:1.8rem;font-weight:700}
+.small{color:#fff;font-size:.9rem;margin-top:6px}
+#reelWindow{position:relative;height:174px;width:100%;margin-top:8px;overflow:hidden;border-radius:10px;background:#000;color:#ff1a1a}
+#reel{will-change:transform}
+.item{height:58px;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:0 6px;
+ background:#000;border:2px solid #ff1a1a66;border-radius:8px;text-shadow:0 0 6px #ff1a1a,0 0 14px #ff1a1a}
+.item b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item span{font-size:.75rem;color:#ff1a1a}
+#reelWindow::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(#000b,#0000 34%,#0000 66%,#000b)}
+#payline{position:absolute;left:0;right:0;top:58px;height:58px;border-block:3px solid #ff1a1a;box-shadow:0 0 12px #ff1a1a;z-index:1;pointer-events:none}
+/* Slow ominous pulse on the destination box, from landing until the next spin */
+.landed #destBox{animation:ominous 2.8s ease-in-out infinite}
+@keyframes ominous{
+ 0%,100%{border-color:#ff1a1a55;box-shadow:0 0 6px #ff1a1a33,inset 0 0 4px #ff1a1a22}
+ 50%{border-color:#ff1a1a;box-shadow:0 0 28px #ff1a1a,0 0 70px #ff1a1acc,inset 0 0 22px #ff1a1a99}
+}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px}
+#spin{font-size:1.25rem;font-weight:800;padding:15px 46px;background:#ff1a1a;color:#000;box-shadow:0 6px 0 #fff}
+#spin:active{transform:translateY(4px);box-shadow:0 2px 0 #fff}
+#spin:disabled{opacity:.55;cursor:wait}
+#status{margin:20px 0 6px;color:#fff}
+#plane{position:fixed;left:0;top:0;width:64px;height:40px;pointer-events:none;display:none;z-index:5;filter:drop-shadow(0 0 6px #ff1a1a)}
+#trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+details{max-width:640px;margin:22px auto;text-align:left;background:#000;border-radius:12px;padding:12px 16px;border:2px solid #ff1a1a}
+summary{cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
+td,th{padding:5px 4px;border-bottom:1px solid #ff1a1a55;text-align:left}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right;white-space:nowrap}
+@media(max-width:640px){
+ #boxes{flex-direction:column;margin-top:80px;gap:58px}
+ .box,#destBox{flex:none}
+}
+</style>
+</head>
+<body>
+<h1>This is how long you'll study</h1>
+
+<main id="boxes">
+  <section class="box" id="startBox">
+    <div class="label">From</div>
+    <div class="body"><div class="big">Bangalore</div><div class="small">India (BLR)</div></div>
+  </section>
+  <section class="box" id="destBox">
+    <div class="label">Destination</div>
+    <div id="reelWindow"><div id="payline"></div><div id="reel"></div></div>
+  </section>
+  <section class="box" id="timeBox">
+    <div class="label">Flight time</div>
+    <div class="body" aria-live="polite"><div class="big" id="time">--</div><div class="small" id="note">Press Spin</div></div>
+  </section>
+</main>
+
+<button id="spin">SPIN</button>
+<p id="status"></p>
+
+<details>
+  <summary>See the odds for the next spin</summary>
+  <table><thead><tr><th>Destination</th><th>Time</th><th>Chance</th></tr></thead><tbody id="odds"></tbody></table>
+  <p class="small">≈ means the time is estimated from distance. * marks entries starred in the original list.</p>
+</details>
+
+<svg id="trail" aria-hidden="true"><path id="trailPath" fill="none" stroke="#ff1a1a" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/></svg>
+<svg id="plane" viewBox="0 0 64 40" aria-hidden="true">
+  <path fill="#ff1a1a" d="M30 20 18 5h7l18 15z"/>
+  <path fill="#fff" d="M4 8h7l8 11h33c6 0 10 3 10 6s-5 5-11 5H15c-4 0-7-3-8-7z"/>
+  <path fill="#ff1a1a" d="M27 25h13L27 38h-7z"/>
+  <path fill="#000" d="M50 21h5l4 3h-9z"/>
+  <circle cx="45" cy="34" r="3" fill="#ff1a1a"/><circle cx="18" cy="34" r="3" fill="#ff1a1a"/>
+  <path stroke="#ff1a1a" stroke-width="2" d="M45 29v5M18 29v5"/>
+</svg>
+
+<script>
+/* Add or edit places here: [city, country, minutes, estimated?(1/0), starred?(1/0)] */
+const PLACES = [
+  ["Colombo", "Sri Lanka", 100, 0, 0],
+  ["Malé", "Maldives", 135, 0, 0],
+  ["Kathmandu", "Nepal", 190, 0, 0],
+  ["Dhaka", "Bangladesh", 190, 1, 0],
+  ["Yangon", "Myanmar", 205, 1, 0],
+  ["Paro", "Bhutan", 205, 1, 0],
+  ["Bangkok (Don Mueang)", "Thailand", 225, 0, 0],
+  ["Muscat", "Oman", 225, 0, 0],
+  ["Langkawi", "Malaysia", 230, 0, 0],
+  ["Chiang Mai", "Thailand", 230, 1, 0],
+  ["Abu Dhabi", "UAE", 235, 0, 0],
+  ["Phuket", "Thailand", 235, 0, 0],
+  ["Dubai", "UAE", 240, 0, 0],
+  ["Penang", "Malaysia", 245, 1, 0],
+  ["Bangkok (Suvarnabhumi)", "Thailand", 250, 0, 0],
+  ["Sharjah", "UAE", 255, 0, 0],
+  ["Vientiane", "Laos", 255, 1, 0],
+  ["Kuala Lumpur", "Malaysia", 265, 0, 0],
+  ["Siem Reap", "Cambodia", 265, 1, 0],
+  ["Phnom Penh", "Cambodia", 270, 1, 0],
+  ["Dammam", "Saudi Arabia", 285, 0, 1],
+  ["Doha", "Qatar", 285, 0, 0],
+  ["Seychelles (Mahé)", "Seychelles", 285, 1, 0],
+  ["Tashkent", "Uzbekistan", 290, 1, 0],
+  ["Hanoi", "Vietnam", 295, 0, 0],
+  ["Ho Chi Minh City", "Vietnam", 295, 0, 0],
+  ["Kuwait City", "Kuwait", 295, 0, 0],
+  ["Singapore", "Singapore", 295, 0, 0],
+  ["Da Nang", "Vietnam", 295, 1, 0],
+  ["Almaty", "Kazakhstan", 295, 1, 0],
+  ["Riyadh", "Saudi Arabia", 305, 0, 1],
+  ["Manama", "Bahrain", 310, 0, 0],
+  ["Hong Kong", "China", 320, 0, 0],
+  ["Jakarta", "Indonesia", 330, 1, 0],
+  ["Baku", "Azerbaijan", 345, 1, 0],
+  ["Mauritius", "Mauritius", 355, 0, 0],
+  ["Yerevan", "Armenia", 370, 1, 0],
+  ["Addis Ababa", "Ethiopia", 375, 0, 0],
+  ["Tbilisi", "Georgia", 375, 1, 0],
+  ["Manila", "Philippines", 390, 1, 0],
+  ["Amman", "Jordan", 390, 1, 0],
+  ["Taipei", "Taiwan", 395, 1, 0],
+  ["Nairobi", "Kenya", 395, 1, 0],
+  ["Zanzibar", "Tanzania", 395, 1, 0],
+  ["Beijing", "China", 400, 1, 0],
+  ["Shanghai", "China", 405, 1, 0],
+  ["Denpasar (Bali)", "Indonesia", 410, 0, 0],
+  ["Jeddah", "Saudi Arabia", 410, 0, 0],
+  ["Cairo", "Egypt", 415, 1, 0],
+  ["Seoul", "South Korea", 445, 1, 0],
+  ["Tokyo (Narita)", "Japan", 455, 0, 0],
+  ["Istanbul", "Türkiye", 455, 1, 0],
+  ["Moscow", "Russia", 470, 1, 0],
+  ["Athens", "Greece", 475, 1, 0],
+  ["Osaka", "Japan", 495, 1, 0],
+  ["Perth", "Australia", 510, 1, 0],
+  ["Vienna", "Austria", 535, 1, 0],
+  ["Rome", "Italy", 550, 1, 0],
+  ["Prague", "Czechia", 550, 1, 0],
+  ["Zurich", "Switzerland", 575, 1, 0],
+  ["Frankfurt", "Germany", 575, 1, 0],
+  ["Munich", "Germany", 590, 0, 0]
+];
+
+/* How strongly shorter flights lose probability, per hour of difference from the longest flight.
+   Keep K * (longest - shortest, in hours) below 1 so no chance can ever reach zero. */
+const K = 0.10;
+
+const MAX = Math.max(...PLACES.map(p => p[2]));
+// Round count is kept per tab: it survives a refresh and is cleared when the tab is closed.
+const KEY = 'flightRouletteRounds';
+function savedRounds(){ try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } }
+let rounds = savedRounds(), busy = false, last = null, parked = false;
+
+/* Weight in round n = (1 - kx) * (1 - (kx)^2) * ... * (1 - (kx)^(n-1)); round 1 = 1 for all. */
+function weights(round){
+  return PLACES.map(p => {
+    const kx = Math.min(K * (MAX - p[2]) / 60, 0.95);
+    let w = 1, term = 1;
+    for (let j = 1; j < round; j++){
+      term *= kx;
+      if (term < 1e-12) break;
+      w *= 1 - term;
+    }
+    return w;
+  });
+}
+function random(){
+  if (window.crypto && crypto.getRandomValues) return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  return Math.random();
+}
+function pick(round){
+  const w = weights(round);
+  let r = random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < w.length; i++){ r -= w[i]; if (r < 0) return i; }
+  return w.length - 1;
+}
+
+const $ = id => document.getElementById(id);
+const reel = $('reel'), plane = $('plane'), trail = $('trailPath');
+const fmt = m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' m';
+const anyPlace = () => Math.floor(Math.random() * PLACES.length);   // decorative reel filler only
+const itemHTML = i => `<div class="item"><b>${PLACES[i][0]}</b><span>${PLACES[i][1]}</span></div>`;
+
+function showOdds(){
+  const w = weights(rounds + 1), total = w.reduce((a, b) => a + b, 0);
+  $('odds').innerHTML = PLACES.map((p, i) => [p, w[i] / total]).sort((a, b) => a[0][2] - b[0][2])
+    .map(([p, q]) => `<tr><td>${p[0]}, ${p[1]}${p[4] ? ' *' : ''}</td><td>${p[3] ? '≈ ' : ''}${fmt(p[2])}</td><td>${(q * 100).toFixed(2)}%</td></tr>`).join('');
+  $('status').textContent = `${PLACES.length} destinations · Next spin: round ${rounds + 1}`;
+}
+
+let strip = [anyPlace(), anyPlace(), anyPlace()];
+reel.innerHTML = strip.map(itemHTML).join('');
+showOdds();
+
+$('spin').onclick = () => {
+  if (busy) return;
+  busy = true; parked = false;
+  $('spin').disabled = true;
+  document.body.classList.remove('landed');
+  plane.style.display = 'none'; trail.setAttribute('d', '');
+  rounds++;
+  try { sessionStorage.setItem(KEY, rounds); } catch (e) {}
+  const winner = pick(rounds);
+  $('time').textContent = '…'; $('note').textContent = `Round ${rounds}: spinning`;
+  $('status').textContent = `Round ${rounds}`;
+
+  // Start with what is on screen, add filler, then put the winner on the middle line.
+  const next = strip.slice(-3);
+  for (let i = 0; i < 50; i++) next.push(anyPlace());
+  next.push(anyPlace(), winner, anyPlace());
+  strip = next;
+  reel.innerHTML = strip.map(itemHTML).join('');
+  const distance = (strip.length - 3) * 58, start = performance.now(), duration = 1800;
+  (function frame(now){
+    const t = Math.min(Math.max((now - start) / duration, 0), 1);
+    reel.style.transform = `translateY(${-distance * (1 - Math.pow(1 - t, 4))}px)`;
+    if (t < 1) return requestAnimationFrame(frame);
+    land(winner);
+  })(start);
+};
+
+function land(winner){
+  strip = strip.slice(-3);
+  reel.innerHTML = strip.map(itemHTML).join('');
+  reel.style.transform = 'none';
+  last = PLACES[winner];
+  $('time').textContent = fmt(last[2]);
+  $('note').textContent = (last[3] ? 'Estimated, to ' : 'To ') + last[0] + (last[4] ? ' *' : '');
+  fly();
+}
+
+/* Flight path: from the top of the Bangalore box to the top edge of the destination box. */
+function route(){
+  const a = $('startBox').getBoundingClientRect(), b = $('destBox').getBoundingClientRect();
+  const stacked = b.top > a.bottom;
+  const p0 = {x: a.left + a.width * (stacked ? .15 : .5), y: a.top};
+  const p3 = {x: b.left + b.width / 2, y: b.top};
+  const lift = stacked ? 60 : 105;
+  return [p0, {x: p0.x, y: p0.y - lift}, {x: p3.x - (p3.x - p0.x) * .3, y: p3.y - lift}, p3];
+}
+function point(p, t){
+  const u = 1 - t, f = k => u*u*u*p[0][k] + 3*u*u*t*p[1][k] + 3*u*t*t*p[2][k] + t*t*t*p[3][k];
+  return {x: f('x'), y: f('y')};
+}
+function draw(t){
+  const p = route(), a = point(p, t), b = point(p, Math.min(t + .01, 1)), c = point(p, Math.max(t - .01, 0));
+  let angle = Math.atan2(b.y - c.y, b.x - c.x) * 180 / Math.PI;
+  angle = Math.max(-35, Math.min(35, angle)) * Math.min(1, (1 - t) * 4);   // level out to land
+  // (32, 37) is the bottom of the wheels, so the plane touches down exactly on the border.
+  plane.style.transformOrigin = '32px 37px';
+  plane.style.transform = `translate(${a.x - 32}px, ${a.y - 37}px) rotate(${angle}deg)`;
+  let d = '';
+  for (let i = 0; i <= 50; i++){ const q = point(p, t * i / 50); d += (i ? 'L' : 'M') + q.x + ' ' + (q.y - 12); }
+  trail.setAttribute('d', d);
+}
+function fly(){
+  plane.style.display = 'block';
+  const start = performance.now();
+  (function frame(now){
+    const t = Math.min(Math.max((now - start) / 2200, 0), 1);
+    draw(t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2);
+    if (t < 1) return requestAnimationFrame(frame);
+    parked = true; busy = false;
+    $('spin').disabled = false;
+    document.body.classList.add('landed');
+    showOdds();
+    $('status').textContent = `Landed in ${last[0]}, ${last[1]} · Next spin: round ${rounds + 1}`;
+  })(start);
+}
+// Keep the parked plane attached to its box when the page scrolls or resizes.
+const follow = () => { if (parked) draw(1); };
+addEventListener('scroll', follow, {passive: true});
+addEventListener('resize', follow);
+document.querySelector('details').addEventListener('toggle', follow);
+</script>
+</body>
+</html>
